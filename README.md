@@ -1,55 +1,97 @@
-# Flutterwave - Laravel Wrapper
+<p align="center">
+  <img src="https://raw.githubusercontent.com/gowelle/flutterwave-php/main/art/banner.jpg" alt="Flutterwave v4, the Laravel way. Direct charges, card encryption, PIN and OTP flows, webhooks, and payouts." width="100%">
+</p>
 
-[![Tests](https://github.com/gowelle/flutterwave-php/actions/workflows/tests.yml/badge.svg)](https://github.com/gowelle/flutterwave-php/actions/workflows/tests.yml)
-[![Latest Version on Packagist](https://img.shields.io/packagist/v/gowelle/flutterwave-php.svg)](https://packagist.org/packages/gowelle/flutterwave-php)
-[![Total Downloads](https://img.shields.io/packagist/dt/gowelle/flutterwave-php.svg)](https://packagist.org/packages/gowelle/flutterwave-php)
+<p align="center">
+  <a href="https://github.com/gowelle/flutterwave-php/actions/workflows/tests.yml"><img src="https://github.com/gowelle/flutterwave-php/actions/workflows/tests.yml/badge.svg" alt="Tests"></a>
+  <a href="https://packagist.org/packages/gowelle/flutterwave-php"><img src="https://img.shields.io/packagist/v/gowelle/flutterwave-php.svg" alt="Latest version"></a>
+  <a href="https://packagist.org/packages/gowelle/flutterwave-php"><img src="https://img.shields.io/packagist/dt/gowelle/flutterwave-php.svg" alt="Downloads"></a>
+  <img src="https://img.shields.io/badge/PHP-8.3%2B-777BB4?logo=php&logoColor=white" alt="PHP 8.3+">
+  <img src="https://img.shields.io/badge/Laravel-11%20%7C%2012%20%7C%2013-FF2D20?logo=laravel&logoColor=white" alt="Laravel 11, 12, and 13">
+  <a href="#license"><img src="https://img.shields.io/packagist/l/gowelle/flutterwave-php.svg" alt="License"></a>
+</p>
 
-A comprehensive Laravel wrapper for Flutterwave Services API v4. This package provides a type-safe, feature-rich integration for Flutterwave payment processing with automatic retry logic, rate limiting, webhook verification, and comprehensive error handling.
+<p align="center">
+  <strong>Accept payments, handle authorization, and pay out.</strong><br>
+  A Laravel package for Flutterwave v4 with typed services, encrypted card payloads, verified webhooks, and the reliability plumbing already wired.
+</p>
 
-## Table of Contents
+## Install
 
-- [Features](#features)
-- [Requirements](#requirements)
-- [Installation](#installation)
-- [Quick Start](#quick-start)
-- [Configuration](#configuration)
-- [Usage](#usage)
-  - [Direct Charges](#direct-charges)
-  - [Payments](#payments)
-  - [Payment Methods](#payment-methods)
-  - [Customers](#customers)
-  - [Orders](#orders)
-  - [Refunds](#refunds)
-  - [Transfers/Payouts](#transferspayouts)
-  - [Settlements](#settlements)
-  - [Banks](#banks)
-  - [Mobile Networks](#mobile-networks)
-  - [Virtual Accounts](#virtual-accounts)
-  - [Wallets](#wallets)
-  - [Chargebacks](#chargebacks)
-  - [Fees](#fees)
-- [UI Components](#ui-components)
-  - [Livewire Components](#livewire-components)
-  - [Vue Components](#vue-components)
-- [Localization](#localization)
-- [Charge Sessions](#charge-sessions)
-- [Events & Listeners](#events--listeners)
-- [Webhooks](#webhooks)
-- [Error Handling](#error-handling)
-- [Card Encryption](#card-encryption)
-- [Advanced Usage](#advanced-usage)
-- [Retry Logic](#retry-logic)
-- [Rate Limiting](#rate-limiting)
-- [Testing](#testing)
-- [Troubleshooting](#troubleshooting)
-- [Static Analysis](#static-analysis)
-- [Code Style](#code-style)
-- [Contributing](#contributing)
-- [License](#license)
-- [Support](#support)
-- [Changelog](#changelog)
+```bash
+composer require gowelle/flutterwave-php
+php artisan vendor:publish --tag="flutterwave-config"
+```
 
-## Features
+Add your credentials to `.env`, then check them:
+
+```env
+FLUTTERWAVE_CLIENT_ID=
+FLUTTERWAVE_CLIENT_SECRET=
+FLUTTERWAVE_SECRET_HASH=
+FLUTTERWAVE_ENCRYPTION_KEY=
+FLUTTERWAVE_ENVIRONMENT=staging
+```
+
+```bash
+php artisan flutterwave:verify
+```
+
+`flutterwave:verify` requests an OAuth token with your credentials, so a bad key fails before checkout does. Requires PHP 8.3+ and Laravel 11, 12, or 13. Full details in [Requirements](#requirements) and [Configuration](#configuration).
+
+## Your first charge
+
+```php
+use Gowelle\Flutterwave\Builders\ChargeRequestBuilder;
+use Gowelle\Flutterwave\Facades\Flutterwave;
+
+$request = ChargeRequestBuilder::for('ORDER-' . $order->id)
+    ->amount(45000, 'TZS')
+    ->customer($order->email, 'Amina', 'Mwinyi', '+255712345678')
+    ->card(
+        cardNumber: '5531886652142950', // Flutterwave test card
+        expiryMonth: '09',
+        expiryYear: '32',
+        cvv: '564',
+    )
+    ->redirectUrl(route('checkout.callback'))
+    ->meta(['order_id' => $order->id])
+    ->build();
+
+$charge = Flutterwave::directCharge()->create($request->toArray());
+
+if ($charge->status->requiresAction()) {
+    // PIN, OTP, AVS, or redirect: see Direct Charges.
+}
+```
+
+`build()` validates the input, encrypts the card payload with AES-256-GCM, and returns a typed DTO. `directCharge()->create()` sends it, and the response is a `DirectChargeData` object with a typed status and next action.
+
+<p align="center">
+  <img src="https://raw.githubusercontent.com/gowelle/flutterwave-php/main/art/charge-flow.png" alt="Direct charge lifecycle: build and encrypt the card payload, create the charge, handle requires_action with PIN, OTP, AVS, or redirect, submit the authorization, then settle through the webhook and ChargeSession." width="100%">
+</p>
+
+## Why this exists
+
+You can call Flutterwave with `Http::withToken(...)` and be done in an afternoon. The cost is everything around that call: token refresh, encrypted card payloads, idempotency headers, retry behavior, signature checks, and a charge that can sit in `requires_action` across several requests.
+
+This package keeps those concerns in one place. One service per domain behind a single facade, typed request and response objects, and Laravel-native config, migrations, events, and container bindings. A bank lookup, a refund, and a payout all share the same header builder, auth service, retry handler, and error mapper, so a policy change applies everywhere.
+
+## What's inside
+
+| Capability | What you get |
+| --- | --- |
+| **[Direct charges](#direct-charges)** | Orchestrator charges, typed status and next action, card, mobile money, and bank account methods |
+| **[Authorization](#updating-charge-authorization)** | PIN, OTP, and AVS steps, 3-D Secure redirects, and sandbox scenario keys |
+| **[Payouts](#transferspayouts)** | Bank transfers, mobile money transfers, wallet transfers, retries, and rates |
+| **[Webhooks](#webhooks)** | Signature verification, typed events, and a ready-made route |
+| **[Charge&nbsp;sessions](#charge-sessions)** | Database-backed tracking across authorization steps, with cleanup |
+| **[UI components](#ui-components)** | Livewire and Vue payment forms, PIN and OTP inputs, status views, saved methods |
+
+Everything shares one HTTP pipeline: cached OAuth tokens, retries with backoff, rate limiting, idempotency keys, and trace IDs.
+
+<details>
+<summary><strong>Full feature list</strong></summary>
 
 - **Complete Flutterwave v4 API Support** - Full coverage of Flutterwave's v4 API including payments, refunds, transfers, settlements, virtual accounts, wallets, and more
 - **Direct Charge Orchestrator** - Simplified payment flow that combines customer, payment method, and charge creation in a single request
@@ -70,6 +112,19 @@ A comprehensive Laravel wrapper for Flutterwave Services API v4. This package pr
 - **Testing Ready** - Full test suite with Pest framework and HTTP faking support
 - **Laravel Integration** - Service provider, facade, and comprehensive configuration system
 - **UI Components** - Pre-built Livewire and Vue/Inertia components for payment forms, PIN/OTP input, status display, and saved payment methods
+
+</details>
+
+## Documentation map
+
+The full reference follows this map. Every service section has runnable examples.
+
+| Start here | Build | Operate |
+| --- | --- | --- |
+| [Requirements](#requirements)<br>[Installation](#installation)<br>[Quick Start](#quick-start)<br>[Configuration](#configuration) | [Direct Charges](#direct-charges)<br>[Payments](#payments)<br>[Payment Methods](#payment-methods)<br>[Customers](#customers)<br>[Orders](#orders)<br>[Refunds](#refunds) | [Webhooks](#webhooks)<br>[Charge Sessions](#charge-sessions)<br>[Events & Listeners](#events--listeners)<br>[Error Handling](#error-handling)<br>[Testing](#testing) |
+| **Move money**<br>[Transfers/Payouts](#transferspayouts)<br>[Settlements](#settlements)<br>[Virtual Accounts](#virtual-accounts)<br>[Wallets](#wallets)<br>[Banks](#banks)<br>[Mobile Networks](#mobile-networks) | **Interfaces**<br>[UI Components](#ui-components)<br>[Livewire](#livewire-components)<br>[Vue](#vue-components)<br>[Localization](#localization)<br>[Card Encryption](#card-encryption) | **Reliability**<br>[Retry Logic](#retry-logic)<br>[Rate Limiting](#rate-limiting)<br>[Troubleshooting](#troubleshooting) |
+
+*Also: [Chargebacks](#chargebacks) · [Fees](#fees) · [Advanced Usage](#advanced-usage) · [Static Analysis](#static-analysis) · [Code Style](#code-style) · [Contributing](#contributing) · [License](#license) · [Support](#support) · [Changelog](#changelog)*
 
 ## Requirements
 
@@ -379,7 +434,7 @@ try {
             // Show PIN or OTP input form
         } elseif ($nextAction->type->requiresRedirect()) {
             // Redirect to authorization URL
-            return redirect($nextAction->data['redirect_url']);
+            return redirect($nextAction->getRedirectUrl());
         }
     }
 } catch (FlutterwaveException $e) {
@@ -1858,6 +1913,9 @@ List and manage saved payment methods:
 
 Here's how to implement a complete payment flow in a Livewire component:
 
+<details>
+<summary>Show the full component and Blade template</summary>
+
 ```php
 // app/Livewire/CheckoutPage.php
 namespace App\Livewire;
@@ -1963,7 +2021,7 @@ class CheckoutPage extends Component
             $this->handleAuthorizationRequired([
                 'chargeId' => $charge->id,
                 'type' => $charge->nextAction->type->value,
-                'redirectUrl' => $charge->nextAction->data['redirect_url'] ?? null,
+                'redirectUrl' => $charge->nextAction->getRedirectUrl(),
             ]);
         }
     }
@@ -1999,6 +2057,8 @@ class CheckoutPage extends Component
     @endif
 </div>
 ```
+
+</details>
 
 ---
 
@@ -2245,6 +2305,9 @@ class FlutterwaveController extends Controller
 
 Here's how to implement a complete payment flow using the Vue components together:
 
+<details>
+<summary>Show the full Vue component</summary>
+
 ```vue
 <script setup lang="ts">
 import { ref } from 'vue';
@@ -2310,7 +2373,7 @@ function handleChargeResult(charge: any) {
     const action = charge.next_action?.type;
     if (action === 'requires_otp') currentStep.value = 'otp';
     else if (action === 'redirect_url') {
-      redirectUrl.value = charge.next_action.redirect_url;
+      redirectUrl.value = charge.next_action?.data?.url ?? '';
       currentStep.value = 'redirect';
     }
   }
@@ -2368,6 +2431,8 @@ function onSuccess() {
   </div>
 </template>
 ```
+
+</details>
 
 ---
 
@@ -3147,6 +3212,9 @@ Available DTOs:
 
 **Critical:** When making card charge requests, you **must encrypt** all card data (card number, CVV, expiry month, expiry year) using AES-256-GCM encryption before sending the request to Flutterwave.
 
+<details>
+<summary>Show the encryption requirements and PHP example</summary>
+
 #### Encryption Requirements
 
 1. **Retrieve your encryption key** from your Flutterwave dashboard under **API Settings**
@@ -3253,6 +3321,8 @@ If you send unencrypted or improperly encrypted card details, Flutterwave will r
   }
 }
 ```
+
+</details>
 
 ### Idempotency Keys
 

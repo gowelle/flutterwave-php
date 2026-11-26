@@ -1,0 +1,103 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1500" height="520" viewBox="0 0 1500 520" role="img" aria-labelledby="title desc">
+  <title id="title">Direct charge lifecycle in flutterwave-php</title>
+  <desc id="desc">Build and encrypt a card payload, create the charge, handle requires_action with PIN, OTP, AVS or redirect, submit the authorization, then settle through the webhook and ChargeSession.</desc>
+
+  <defs>
+    <radialGradient id="glow" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0%" stop-color="#f97316" stop-opacity="0.16"/>
+      <stop offset="100%" stop-color="#f97316" stop-opacity="0"/>
+    </radialGradient>
+    <pattern id="dots" width="26" height="26" patternUnits="userSpaceOnUse">
+      <circle cx="1.5" cy="1.5" r="1.2" fill="#33507c"/>
+    </pattern>
+    <marker id="arrow" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 9 5 L 0 9 z" fill="#41567c"/>
+    </marker>
+    <filter id="softGlow" x="-40%" y="-40%" width="180%" height="180%">
+      <feGaussianBlur stdDeviation="10" result="blur"/>
+      <feMerge>
+        <feMergeNode in="blur"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+    <style>
+      .step { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; font-size: 12.5px; font-weight: 600; letter-spacing: 1.9px; fill: #6f82a3; }
+      .node-title { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; font-size: 23px; font-weight: 600; fill: #f1f5f9; }
+      .node-desc { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; font-size: 15.5px; font-weight: 400; fill: #93a4c1; }
+      .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 13.5px; fill: #a7b8d4; }
+      .title { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; font-size: 36px; font-weight: 700; letter-spacing: -0.8px; fill: #f8fafc; }
+      .subtitle { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; font-size: 18px; font-weight: 400; fill: #8fa0bc; }
+      .note { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; font-size: 15.5px; font-weight: 400; fill: #7e90af; }
+      .footer-label { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; font-size: 12.5px; font-weight: 600; letter-spacing: 1.8px; fill: #fb923c; }
+      .footer-text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; font-size: 16.5px; font-weight: 400; fill: #b7c4da; }
+    </style>
+  </defs>
+
+  <rect width="1500" height="520" rx="24" fill="#060c19"/>
+  <rect width="1500" height="520" rx="24" fill="url(#dots)" opacity="0.16"/>
+  <rect x="0.75" y="0.75" width="1498.5" height="518.5" rx="23.25" fill="none" stroke="#1b2942" stroke-width="1.5"/>
+  <ellipse cx="1080" cy="170" rx="460" ry="250" fill="url(#glow)"/>
+
+  <text class="title" x="64" y="76">Direct charge lifecycle</text>
+  <text class="subtitle" x="64" y="110">Every step below is supported by the package.</text>
+
+  <!-- connectors -->
+  <g stroke="#41567c" stroke-width="2" stroke-linecap="round">
+    <line x1="308" y1="218" x2="332" y2="218" marker-end="url(#arrow)"/>
+    <line x1="592" y1="218" x2="616" y2="218" marker-end="url(#arrow)"/>
+    <line x1="876" y1="218" x2="900" y2="218" marker-end="url(#arrow)"/>
+    <line x1="1160" y1="218" x2="1184" y2="218" marker-end="url(#arrow)"/>
+  </g>
+
+  <!-- node 1 -->
+  <g>
+    <rect x="64" y="158" width="236" height="120" rx="16" fill="#0d1830" stroke="#223052" stroke-width="1.5"/>
+    <text class="step" x="86" y="190">01 · BUILD</text>
+    <text class="node-title" x="86" y="224">Build + encrypt</text>
+    <text class="node-desc" x="86" y="250">AES-256-GCM card</text>
+    <text class="node-desc" x="86" y="268">payload, server-side</text>
+  </g>
+
+  <!-- node 2 -->
+  <g>
+    <rect x="348" y="158" width="236" height="120" rx="16" fill="#0d1830" stroke="#223052" stroke-width="1.5"/>
+    <text class="step" x="370" y="190">02 · CREATE</text>
+    <text class="node-title" x="370" y="224">Create charge</text>
+    <text class="mono" x="370" y="252">directCharge()</text>
+    <text class="mono" x="370" y="270">-&gt;create()</text>
+  </g>
+
+  <!-- node 3 -->
+  <g filter="url(#softGlow)">
+    <rect x="632" y="158" width="236" height="120" rx="16" fill="#1a1208" stroke="#f97316" stroke-width="1.8"/>
+  </g>
+  <text class="step" x="654" y="190" fill="#c2773a">03 · NEXT</text>
+  <text class="node-title" x="654" y="224" fill="#fdba74">requires_action</text>
+  <text class="node-desc" x="654" y="250">PIN · OTP · AVS ·</text>
+  <text class="node-desc" x="654" y="268">redirect</text>
+
+  <!-- node 4 -->
+  <g>
+    <rect x="916" y="158" width="236" height="120" rx="16" fill="#0d1830" stroke="#223052" stroke-width="1.5"/>
+    <text class="step" x="938" y="190">04 · AUTHORIZE</text>
+    <text class="node-title" x="938" y="224">Submit response</text>
+    <text class="mono" x="938" y="254">updateCharge</text>
+    <text class="mono" x="938" y="272">Authorization()</text>
+  </g>
+
+  <!-- node 5 -->
+  <g>
+    <rect x="1200" y="158" width="236" height="120" rx="16" fill="#0d1830" stroke="#223052" stroke-width="1.5"/>
+    <text class="step" x="1222" y="190">05 · SETTLE</text>
+    <text class="node-title" x="1222" y="224">Webhook + session</text>
+    <text class="node-desc" x="1222" y="250">ChargeSession reaches</text>
+    <text class="node-desc" x="1222" y="268">a terminal state</text>
+  </g>
+
+  <text class="note" x="64" y="316">Responses are typed DirectChargeData objects: branch on status and nextAction, not on array keys.</text>
+
+  <!-- always-on bar -->
+  <rect x="64" y="356" width="1372" height="80" rx="16" fill="#f97316" fill-opacity="0.05" stroke="#f97316" stroke-opacity="0.22" stroke-width="1.5"/>
+  <text class="footer-label" x="88" y="387">ALWAYS ON</text>
+  <text class="footer-text" x="88" y="414">OAuth token caching  ·  retries with backoff  ·  rate limiting  ·  idempotency and trace IDs</text>
+</svg>

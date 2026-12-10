@@ -4,6 +4,21 @@ All notable changes to `gowelle/flutterwave-php` will be documented in this file
 
 ## [Unreleased]
 
+## [3.3.0] - 2026-12-10
+
+### Added
+
+- **Idempotent charge authorization**: `updateChargeAuthorization()` takes an optional third argument, `$idempotencyKey`, sent as `X-Idempotency-Key`. Without it, the key is derived from the charge ID and the exact authorization payload. A retried PIN, OTP or AVS submit (a dropped response, a double tap) then replays at Flutterwave instead of repeating, and a new code gets a new key. It used to be a random key per call.
+- **`Support\IdempotencyKey`**: `generate()`, `derive(...$parts)`, `normalize($key)` and `isValid($key)` for keys in Flutterwave's format.
+
+### Fixed
+
+- **`X-Idempotency-Key` format**: Flutterwave accepts only alphanumeric ASCII keys of 12 to 255 characters, but the defaults were UUIDs with hyphens. Generated keys are now hyphen-free UUIDs. Every key passing through `HeaderBuilder` that isn't valid (a UUID, a key with underscores, one too short) is sent as its SHA-256 hex, so the same key given on a retry still maps to the same header.
+
+### Changed
+
+- `DirectChargeServiceInterface::updateChargeAuthorization()` gains the optional `$idempotencyKey` parameter. Custom implementations of the interface need to add it.
+
 ## [3.2.3] - 2026-05-09
 
 ### Fixed

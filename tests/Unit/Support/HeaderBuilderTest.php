@@ -34,3 +34,22 @@ it('omits x-scenario-key header in production even when wavable has scenario key
 
     expect($headers)->not->toHaveKey('X-Scenario-Key');
 });
+
+it('sends only idempotency keys flutterwave accepts: alphanumeric, 12 to 255 characters', function () {
+    $builder = new HeaderBuilder(new FlutterwaveConfig('id', 'secret', 'hash', FlutterwaveEnvironment::STAGING));
+
+    // Valid keys pass through as they are.
+    expect($builder->build(new Wavable('01JETPTMWTgidsotmEhVkQTG', 'trace'))['X-Idempotency-Key'])->toBe('01JETPTMWTgidsotmEhVkQTG');
+
+    // A UUID, a key with underscores, or a too-short one becomes the same SHA-256 hex every time.
+    foreach (['8f14e45f-ceea-467a-9575-1c2d5a3b6e01', 'order_123_attempt_2', 'abc'] as $given) {
+        $sent = $builder->build(new Wavable($given, 'trace'))['X-Idempotency-Key'];
+
+        expect($sent)->toMatch('/^[a-f0-9]{64}$/')
+            ->and($sent)->toBe(hash('sha256', $given))
+            ->and($builder->fromArray(['X-Idempotency-Key' => $given])['X-Idempotency-Key'])->toBe($sent);
+    }
+
+    // A generated key has no hyphens.
+    expect($builder->build()['X-Idempotency-Key'])->toMatch('/^[a-f0-9]{32}$/');
+});

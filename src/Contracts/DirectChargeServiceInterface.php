@@ -36,10 +36,12 @@ interface DirectChargeServiceInterface
      *
      * @param  string  $chargeId  The charge ID from Flutterwave
      * @param  AuthorizationData  $authorizationData  Authorization payload
+     * @param  string|null  $idempotencyKey  Sent as X-Idempotency-Key; when null, a key derived from the
+     *                                       charge and this exact authorization, so a retried submit replays instead of repeating
      *
      * @throws FlutterwaveApiException
      */
-    public function updateChargeAuthorization(string $chargeId, AuthorizationData $authorizationData): DirectChargeData;
+    public function updateChargeAuthorization(string $chargeId, AuthorizationData $authorizationData, ?string $idempotencyKey = null): DirectChargeData;
 
     /**
      * Get charge status

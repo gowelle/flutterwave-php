@@ -20,7 +20,7 @@ class HeaderBuilder
         $headers = ['Content-Type' => 'application/json'];
 
         if ($wavable) {
-            $headers['X-Idempotency-Key'] = $wavable->getIdempotencyKey();
+            $headers['X-Idempotency-Key'] = IdempotencyKey::normalize($wavable->getIdempotencyKey() ?? IdempotencyKey::generate());
             $headers['X-Trace-Id'] = $wavable->getTraceId();
 
             // Only add scenario key in non-production environments
@@ -29,7 +29,7 @@ class HeaderBuilder
             }
         } else {
             // Generate defaults for operations that don't need Wavable
-            $headers['X-Idempotency-Key'] = Str::uuid()->toString();
+            $headers['X-Idempotency-Key'] = IdempotencyKey::generate();
             $headers['X-Trace-Id'] = Str::uuid()->toString();
 
             if (! $this->config->isProduction()) {
@@ -48,7 +48,7 @@ class HeaderBuilder
         $headers = ['Content-Type' => $values['Content-Type'] ?? 'application/json'];
 
         if (isset($values['X-Idempotency-Key'])) {
-            $headers['X-Idempotency-Key'] = $values['X-Idempotency-Key'];
+            $headers['X-Idempotency-Key'] = IdempotencyKey::normalize((string) $values['X-Idempotency-Key']);
         }
 
         if (isset($values['X-Trace-Id'])) {

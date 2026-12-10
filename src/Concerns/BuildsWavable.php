@@ -6,6 +6,7 @@ namespace Gowelle\Flutterwave\Concerns;
 
 use Gowelle\Flutterwave\Infrastructure\FlutterwaveApi;
 use Gowelle\Flutterwave\Objects\Wavable;
+use Gowelle\Flutterwave\Support\IdempotencyKey;
 use Illuminate\Support\Str;
 
 trait BuildsWavable
@@ -23,7 +24,7 @@ trait BuildsWavable
         // order_id when the business flow guarantees one order maps to one charge.
         $isChargeRequest = $apiType === FlutterwaveApi::CHARGE;
         $idempotencyKey = $data['idempotency_key']
-            ?? (($isChargeRequest && isset($data['order_id'])) ? $data['order_id'] : Str::uuid()->toString());
+            ?? (($isChargeRequest && isset($data['order_id'])) ? $data['order_id'] : IdempotencyKey::generate());
 
         $traceId = $data['trace_id'] ?? Str::uuid()->toString();
 

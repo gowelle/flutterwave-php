@@ -11,6 +11,7 @@ use Gowelle\Flutterwave\Data\Chargeback\UpdateChargebackRequest;
 use Gowelle\Flutterwave\Exceptions\FlutterwaveApiException;
 use Gowelle\Flutterwave\FlutterwaveApiProvider;
 use Gowelle\Flutterwave\Infrastructure\FlutterwaveApi;
+use Gowelle\Flutterwave\Support\IdempotencyKey;
 use Illuminate\Support\Str;
 
 final class FlutterwaveChargebackService
@@ -148,7 +149,7 @@ final class FlutterwaveChargebackService
     {
         return $this->flutterwaveBaseService->getHeaderBuilder()->fromArray([
             'Content-Type' => 'application/json',
-            'X-Idempotency-Key' => Str::uuid()->toString(),
+            'X-Idempotency-Key' => IdempotencyKey::generate(),
             'X-Trace-Id' => Str::uuid()->toString(),
         ]);
     }

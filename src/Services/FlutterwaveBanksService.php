@@ -19,6 +19,7 @@ use Gowelle\Flutterwave\Data\VirtualAccount\VirtualAccountData;
 use Gowelle\Flutterwave\Exceptions\FlutterwaveApiException;
 use Gowelle\Flutterwave\FlutterwaveApiProvider;
 use Gowelle\Flutterwave\Infrastructure\FlutterwaveApi;
+use Gowelle\Flutterwave\Support\IdempotencyKey;
 use Illuminate\Support\Str;
 
 final class FlutterwaveBanksService
@@ -120,8 +121,7 @@ final class FlutterwaveBanksService
         string $accountNumber,
         string $businessName,
         ?string $scenarioKey = null,
-    ): BankAccountResolveData
-    {
+    ): BankAccountResolveData {
         $api = app(FlutterwaveApiProvider::class)
             ->useApi(FlutterwaveApi::BANK_ACCOUNT_RESOLVE, $this->flutterwaveBaseService->getAccessToken(), $this->buildResolveHeaders($scenarioKey));
 
@@ -332,7 +332,7 @@ final class FlutterwaveBanksService
     {
         $headers = [
             'Content-Type' => 'application/json',
-            'X-Idempotency-Key' => Str::uuid()->toString(),
+            'X-Idempotency-Key' => IdempotencyKey::generate(),
             'X-Trace-Id' => Str::uuid()->toString(),
         ];
 

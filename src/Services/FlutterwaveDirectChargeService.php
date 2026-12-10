@@ -14,6 +14,7 @@ use Gowelle\Flutterwave\Events\FlutterwaveChargeCreated;
 use Gowelle\Flutterwave\Events\FlutterwaveChargeUpdated;
 use Gowelle\Flutterwave\Exceptions\FlutterwaveApiException;
 use Gowelle\Flutterwave\Infrastructure\FlutterwaveApi;
+use Gowelle\Flutterwave\Support\IdempotencyKey;
 
 /**
  * Flutterwave Direct Charge Service
@@ -82,6 +83,10 @@ final class FlutterwaveDirectChargeService implements DirectChargeServiceInterfa
      *
      * @param  string  $chargeId  The charge ID from Flutterwave
      * @param  AuthorizationData  $authorizationData  Authorization payload
+     * @param  string|null  $idempotencyKey  Sent as X-Idempotency-Key, which Flutterwave requires. When
+     *                                       null, the key is derived from the charge ID and this exact authorization payload: a retried
+     *                                       submit (a dropped response, a double tap) carries the same key and Flutterwave replays it,
+     *                                       while a new code or PIN gets a new key.
      *
      * @throws FlutterwaveApiException
      *
@@ -94,11 +99,14 @@ final class FlutterwaveDirectChargeService implements DirectChargeServiceInterfa
      * $authorization = AuthorizationData::createOtp($otpCode);
      * $chargeData = $directChargeService->updateChargeAuthorization($chargeId, $authorization);
      */
-    public function updateChargeAuthorization(string $chargeId, AuthorizationData $authorizationData): DirectChargeData
+    public function updateChargeAuthorization(string $chargeId, AuthorizationData $authorizationData, ?string $idempotencyKey = null): DirectChargeData
     {
-         $wavablePayload = ['charge_id' => $chargeId];
+        $wavablePayload = [
+            'charge_id' => $chargeId,
+            'idempotency_key' => $idempotencyKey ?? self::authorizationIdempotencyKey($chargeId, $authorizationData),
+        ];
 
-        if (null !== $authorizationData->getScenarioKey()) {
+        if ($authorizationData->getScenarioKey() !== null) {
             $wavablePayload['scenario_key'] = $authorizationData->getScenarioKey();
         }
 
@@ -114,6 +122,14 @@ final class FlutterwaveDirectChargeService implements DirectChargeServiceInterfa
         event(new FlutterwaveChargeUpdated($chargeData, $authorizationData));
 
         return $chargeData;
+    }
+
+    /**
+     * The same key for the same charge and authorization payload.
+     */
+    private static function authorizationIdempotencyKey(string $chargeId, AuthorizationData $authorizationData): string
+    {
+        return IdempotencyKey::derive('authorization', $chargeId, json_encode($authorizationData->toApiPayload(), JSON_THROW_ON_ERROR));
     }
 
     public function status(string $id): DirectChargeStatus

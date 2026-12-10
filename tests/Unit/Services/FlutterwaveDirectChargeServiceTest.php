@@ -87,6 +87,47 @@ it('can update charge authorization', function () {
     Event::assertDispatched(FlutterwaveChargeUpdated::class);
 });
 
+it('sends the same idempotency key when the same authorization is retried', function () {
+    $keys = [];
+
+    $this->baseService
+        ->shouldReceive('getConfig')
+        ->andReturn(new FlutterwaveConfig('test_client_id', 'test_client_secret', 'test_secret_hash', FlutterwaveEnvironment::STAGING));
+
+    $this->baseService
+        ->shouldReceive('update')
+        ->times(4)
+        ->andReturnUsing(function (FlutterwaveApi $api, $wavable) use (&$keys) {
+            $keys[] = $wavable->getIdempotencyKey();
+
+            return new ApiResponse(status: 'success', message: null, data: ['id' => 'dc_123', 'status' => 'pending']);
+        });
+
+    $this->service->updateChargeAuthorization('dc_123', AuthorizationData::createOtp('123456'));
+    $this->service->updateChargeAuthorization('dc_123', AuthorizationData::createOtp('123456'));
+    $this->service->updateChargeAuthorization('dc_123', AuthorizationData::createOtp('654321'));
+    $this->service->updateChargeAuthorization('dc_456', AuthorizationData::createOtp('123456'));
+
+    expect($keys[0])->toMatch('/^[a-f0-9]{64}$/')
+        ->and($keys[1])->toBe($keys[0])
+        ->and($keys[2])->not->toBe($keys[0])
+        ->and($keys[3])->not->toBe($keys[0]);
+});
+
+it('sends the idempotency key the caller gives for an authorization', function () {
+    $this->baseService
+        ->shouldReceive('getConfig')
+        ->andReturn(new FlutterwaveConfig('test_client_id', 'test_client_secret', 'test_secret_hash', FlutterwaveEnvironment::STAGING));
+
+    $this->baseService
+        ->shouldReceive('update')
+        ->once()
+        ->withArgs(fn (FlutterwaveApi $api, $wavable) => $wavable->getIdempotencyKey() === 'payment_42_otp_1')
+        ->andReturn(new ApiResponse(status: 'success', message: null, data: ['id' => 'dc_123', 'status' => 'pending']));
+
+    $this->service->updateChargeAuthorization('dc_123', AuthorizationData::createOtp('123456'), 'payment_42_otp_1');
+});
+
 it('can get charge status', function () {
     $response = new ApiResponse(
         status: 'success',

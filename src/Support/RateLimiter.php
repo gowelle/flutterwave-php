@@ -27,15 +27,19 @@ final class RateLimiter
 
         $cacheKey = "flutterwave:ratelimit:{$key}";
 
-        $requests = Cache::get($cacheKey, 0);
+        // The window ends when it was going to, however many requests come in it.
+        Cache::add($cacheKey, 0, $this->perSeconds);
 
-        if ($requests >= $this->maxRequests) {
+        if ((int) Cache::get($cacheKey, 0) >= $this->maxRequests) {
             throw new RateLimitException(
                 "Rate limit exceeded: {$this->maxRequests} requests per {$this->perSeconds} seconds"
             );
         }
 
-        Cache::put($cacheKey, $requests + 1, $this->perSeconds);
+        // One that expired since then was made anew, without an end.
+        if (Cache::increment($cacheKey) === 1) {
+            Cache::put($cacheKey, 1, $this->perSeconds);
+        }
     }
 
     /**

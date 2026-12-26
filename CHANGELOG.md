@@ -4,6 +4,12 @@ All notable changes to `gowelle/flutterwave-php` will be documented in this file
 
 ## [Unreleased]
 
+## [3.4.1] - 2026-12-26
+
+### Fixed
+
+- **The rate limit blocked steady traffic well under it.** Every request moved the end of the window, so the count only started over after a whole quiet window. The window now ends on time.
+
 ## [3.4.0] - 2026-12-26
 
 ### Added

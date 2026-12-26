@@ -48,6 +48,16 @@ enum WebhookEventType: string
     case TRANSFER_COMPLETED = 'transfer.completed';
 
     /**
+     * Transfer finished, whether it arrived or failed (v4)
+     */
+    case TRANSFER_DISBURSE = 'transfer.disburse';
+
+    /**
+     * Transfer was taken back after it had arrived (v4)
+     */
+    case TRANSFER_REVERSAL = 'transfer.reversal';
+
+    /**
      * Create from webhook event string
      */
     public static function fromString(?string $event): ?self

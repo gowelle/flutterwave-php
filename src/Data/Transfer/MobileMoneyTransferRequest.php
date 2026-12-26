@@ -11,6 +11,9 @@ use Gowelle\Flutterwave\Enums\TransferAction;
  */
 final readonly class MobileMoneyTransferRequest
 {
+    /**
+     * @param  string|null  $idempotencyKey  give the same one when asking again for the same transfer
+     */
     public function __construct(
         public float $amount,
         public string $sourceCurrency,
@@ -23,6 +26,7 @@ final readonly class MobileMoneyTransferRequest
         public TransferAction $action = TransferAction::INSTANT,
         public ?string $narration = null,
         public ?string $scenarioKey = null,
+        public ?string $idempotencyKey = null,
     ) {}
 
     /**

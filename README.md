@@ -1045,6 +1045,25 @@ $transfer = Flutterwave::transfers()->mobileMoneyTransfer(
 
 ```php
 $transfer = Flutterwave::transfers()->get('transfer-id');
+
+$transfer->isSuccessful(); // it arrived
+$transfer->wasReversed();  // it arrived and was taken back (its status is then FAILED)
+$transfer->failureMessage; // why it failed
+$transfer->rawStatus;      // Flutterwave's own word
+```
+
+A status this package does not know is `TransferStatus::UNKNOWN`. It is not terminal: ask again, and do not send the money anew.
+
+#### When the Answer Was Lost
+
+Give each transfer an `idempotencyKey` and a `reference` of its own, and keep both before you ask. If no answer comes, look for the reference first, and only then ask again with the same two:
+
+```php
+$page = Flutterwave::transfers()->page(from: '2026-12-26', to: '2026-12-27');
+
+foreach ($page->transfers as $transfer) {
+    // compare $transfer->reference with yours; read on with page(next: $page->next)
+}
 ```
 
 #### List Transfers

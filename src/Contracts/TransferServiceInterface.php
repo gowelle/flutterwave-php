@@ -14,6 +14,7 @@ use Gowelle\Flutterwave\Data\Transfer\RateData;
 use Gowelle\Flutterwave\Data\Transfer\RecipientData;
 use Gowelle\Flutterwave\Data\Transfer\SenderData;
 use Gowelle\Flutterwave\Data\Transfer\TransferData;
+use Gowelle\Flutterwave\Data\Transfer\TransferPage;
 use Gowelle\Flutterwave\Data\Transfer\WalletTransferRequest;
 
 /**
@@ -58,6 +59,11 @@ interface TransferServiceInterface
      * @return TransferData[]
      */
     public function list(): array;
+
+    /**
+     * Read transfers a page at a time, those of some days when asked
+     */
+    public function page(?string $from = null, ?string $to = null, ?string $next = null, int $size = 50): TransferPage;
 
     /**
      * Retry a failed transfer

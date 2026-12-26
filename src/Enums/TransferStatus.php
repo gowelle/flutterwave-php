@@ -27,6 +27,11 @@ enum TransferStatus: string
     case PROCESSING = 'PROCESSING';
 
     /**
+     * Transfer handed to the bank or network
+     */
+    case INITIATED = 'INITIATED';
+
+    /**
      * Transfer completed successfully
      */
     case SUCCEEDED = 'SUCCEEDED';
@@ -42,6 +47,17 @@ enum TransferStatus: string
     case REVERSED = 'REVERSED';
 
     /**
+     * Transfer was cancelled before any money left
+     */
+    case CANCELLED = 'CANCELLED';
+
+    /**
+     * A status this package does not know. The transfer may well be under way,
+     * so it is not terminal: ask Flutterwave again, and never send the money anew.
+     */
+    case UNKNOWN = 'UNKNOWN';
+
+    /**
      * Create from Flutterwave API response status
      */
     public static function fromApiResponse(string $status): self
@@ -50,10 +66,12 @@ enum TransferStatus: string
             'NEW' => self::NEW,
             'PENDING' => self::PENDING,
             'PROCESSING' => self::PROCESSING,
+            'INITIATED' => self::INITIATED,
             'SUCCEEDED', 'SUCCESSFUL', 'SUCCESS', 'COMPLETED' => self::SUCCEEDED,
             'FAILED', 'DECLINED' => self::FAILED,
             'REVERSED' => self::REVERSED,
-            default => self::FAILED,
+            'CANCELLED', 'CANCELED' => self::CANCELLED,
+            default => self::UNKNOWN,
         };
     }
 
@@ -65,10 +83,13 @@ enum TransferStatus: string
         return match ($this) {
             self::SUCCEEDED,
             self::FAILED,
-            self::REVERSED => true,
+            self::REVERSED,
+            self::CANCELLED => true,
             self::NEW,
             self::PENDING,
-            self::PROCESSING => false,
+            self::PROCESSING,
+            self::INITIATED,
+            self::UNKNOWN => false,
         };
     }
 
@@ -81,10 +102,10 @@ enum TransferStatus: string
     }
 
     /**
-     * Check if transfer is pending/processing
+     * Check if Flutterwave is still working on the transfer
      */
     public function isPending(): bool
     {
-        return \in_array($this, [self::NEW, self::PENDING, self::PROCESSING], true);
+        return \in_array($this, [self::NEW, self::PENDING, self::PROCESSING, self::INITIATED], true);
     }
 }

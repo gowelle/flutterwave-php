@@ -4,6 +4,25 @@ All notable changes to `gowelle/flutterwave-php` will be documented in this file
 
 ## [Unreleased]
 
+## [3.4.0] - 2026-12-26
+
+### Added
+
+- **Asking again for the same transfer**: `BankTransferRequest` and `MobileMoneyTransferRequest` take an optional `idempotencyKey`, sent as `X-Idempotency-Key`. After a lost answer, ask again with the same key and reference and Flutterwave gives the first answer again. It used to be a random key per call.
+- **`transfers()->page($from, $to, $next, $size)`** returns a `TransferPage` with `transfers`, `next` and `total`. Flutterwave cannot search by reference, so this is how to find a transfer whose answer was lost.
+- **`TransferData`** gains `rawStatus`, `fee`, `feeCurrency`, `proof`, `failureCode`, `failureMessage`, `reversal` and `wasReversed()`. A transfer that arrived and was then taken back has the status FAILED at Flutterwave.
+- **`BankTransferRequest`** takes the recipient's `firstName` and `lastName`.
+- **`TransferStatus`**: `INITIATED`, `CANCELLED` and `UNKNOWN`. **`WebhookEventType`**: `TRANSFER_DISBURSE` and `TRANSFER_REVERSAL`.
+
+### Fixed
+
+- **A status this package does not know was read as FAILED**, "INITIATED" among them. A transfer under way could look failed and be sent again. It is now `UNKNOWN`, which is neither terminal nor pending: ask Flutterwave again.
+- **`transfers()->list()`** read the wrong shape and failed on a real answer. It now returns the newest transfers.
+
+### Changed
+
+- `TransferServiceInterface` gains `page()`. Custom implementations need to add it. A `match` over `TransferStatus` needs the three new cases.
+
 ## [3.3.0] - 2026-12-10
 
 ### Added

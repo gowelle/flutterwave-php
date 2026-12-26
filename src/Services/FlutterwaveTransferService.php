@@ -17,6 +17,7 @@ use Gowelle\Flutterwave\Data\Transfer\RateData;
 use Gowelle\Flutterwave\Data\Transfer\RecipientData;
 use Gowelle\Flutterwave\Data\Transfer\SenderData;
 use Gowelle\Flutterwave\Data\Transfer\TransferData;
+use Gowelle\Flutterwave\Data\Transfer\TransferPage;
 use Gowelle\Flutterwave\Data\Transfer\WalletTransferRequest;
 use Gowelle\Flutterwave\Events\FlutterwaveTransferCreated;
 use Gowelle\Flutterwave\FlutterwaveApiProvider;
@@ -48,7 +49,7 @@ final class FlutterwaveTransferService implements TransferServiceInterface
     public function bankTransfer(BankTransferRequest $request): TransferData
     {
         $wavable = $this->buildWavable(
-            $request->toApiPayload(),
+            [...$request->toApiPayload(), 'idempotency_key' => $request->idempotencyKey],
             FlutterwaveApi::DIRECT_TRANSFER,
             $this->flutterwaveBaseService->getConfig()->isProduction(),
         );
@@ -71,7 +72,7 @@ final class FlutterwaveTransferService implements TransferServiceInterface
     public function mobileMoneyTransfer(MobileMoneyTransferRequest $request): TransferData
     {
         $wavable = $this->buildWavable(
-            $request->toApiPayload(),
+            [...$request->toApiPayload(), 'idempotency_key' => $request->idempotencyKey],
             FlutterwaveApi::DIRECT_TRANSFER,
             $this->flutterwaveBaseService->getConfig()->isProduction(),
         );
@@ -155,25 +156,30 @@ final class FlutterwaveTransferService implements TransferServiceInterface
     }
 
     /**
-     * List all transfers
+     * List the newest transfers. Use page() for the rest, or for those of some days.
      *
      * @return TransferData[]
      */
     public function list(): array
     {
-        $wavable = $this->buildWavable(
-            [],
-            FlutterwaveApi::TRANSFER,
-            $this->flutterwaveBaseService->getConfig()->isProduction(),
-        );
+        return TransferPage::fromApi($this->readList([]))->transfers;
+    }
 
-        $response = $this->flutterwaveBaseService->list(FlutterwaveApi::TRANSFER, $wavable);
-
-        if ($response->data === null || ! \is_array($response->data)) {
-            return [];
-        }
-
-        return array_map(fn (array $item) => TransferData::fromApi($item), $response->data);
+    /**
+     * Read transfers a page at a time. Flutterwave cannot search by reference, so to find one,
+     * read the days it may have been made on and look for it.
+     *
+     * @param  string|null  $from  first day, such as 2026-12-26
+     * @param  string|null  $to  last day
+     * @param  string|null  $next  from the page before
+     * @param  int  $size  between 10 and 50
+     */
+    public function page(?string $from = null, ?string $to = null, ?string $next = null, int $size = 50): TransferPage
+    {
+        return TransferPage::fromApi($this->readList(array_filter(
+            ['from' => $from, 'to' => $to, 'size' => $size, 'next' => $next],
+            fn (string|int|null $value): bool => $value !== null,
+        )));
     }
 
     /**
@@ -388,5 +394,15 @@ final class FlutterwaveTransferService implements TransferServiceInterface
         }
 
         return array_map(fn (array $item) => RateData::fromApi($item), $response->data);
+    }
+
+    /**
+     * @param  array<string, string|int>  $params
+     */
+    private function readList(array $params): mixed
+    {
+        $wavable = $this->buildWavable([], FlutterwaveApi::TRANSFER, $this->flutterwaveBaseService->getConfig()->isProduction());
+
+        return $this->flutterwaveBaseService->list(FlutterwaveApi::TRANSFER, $wavable, $params)->data;
     }
 }
